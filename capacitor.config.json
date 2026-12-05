@@ -1,0 +1,11 @@
+{
+  "appId": "com.capo.keuangan",
+  "appName": "Capo",
+  "webDir": "dist",
+  "backgroundColor": "#080B10",
+  "android": { "backgroundColor": "#080B10" },
+  "ios": { "backgroundColor": "#080B10", "contentInset": "never" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}

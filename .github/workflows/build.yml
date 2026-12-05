@@ -1,0 +1,168 @@
+# Build otomatis Capo setiap ada push ke main:
+#   - APK Android (ditandatangani bila secret CAPO_KEYSTORE_* sudah diisi)
+#   - Installer Windows (.exe, Electron)
+#   - GitHub Release berisi kedua file di atas
+#   - Web app / PWA di GitHub Pages (hanya bila variabel repo CAPO_PAGES = true)
+name: Build & Rilis Capo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-capo
+  cancel-in-progress: true
+
+env:
+  VERSION_NAME: 2.0.${{ github.run_number }}
+
+jobs:
+  web:
+    name: Web (tes + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - name: Tes backend Apps Script (simulator)
+        run: npm run test:gas
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web
+          path: dist
+          retention-days: 7
+
+  android:
+    name: APK Android
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v5
+        with:
+          name: web
+          path: dist
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npx cap sync android
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CAPO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/capo-release.p12"
+            echo "CAPO_KEYSTORE_FILE=$RUNNER_TEMP/capo-release.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret CAPO_KEYSTORE_BASE64 belum diisi: APK dibuat versi debug (tidak bisa di-update menimpa APK release)."
+          fi
+      - name: Build APK
+        working-directory: android
+        env:
+          CAPO_KEYSTORE_PASSWORD: ${{ secrets.CAPO_KEYSTORE_PASSWORD }}
+          CAPO_KEY_ALIAS: ${{ secrets.CAPO_KEY_ALIAS }}
+          CAPO_VERSION_CODE: ${{ github.run_number }}
+          CAPO_VERSION_NAME: ${{ env.VERSION_NAME }}
+        run: |
+          chmod +x gradlew
+          mkdir -p ../out
+          if [ -n "$CAPO_KEYSTORE_FILE" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+            cp app/build/outputs/apk/release/app-release.apk "../out/Capo-$VERSION_NAME.apk"
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk "../out/Capo-$VERSION_NAME-debug.apk"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/*.apk
+          retention-days: 30
+
+  windows:
+    name: Installer Windows
+    needs: web
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v5
+        with:
+          name: web
+          path: dist
+      - run: npm ci
+      - run: npm version ${{ env.VERSION_NAME }} --no-git-tag-version --allow-same-version
+      - name: Build installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/release/*.exe
+          retention-days: 30
+
+  release:
+    name: GitHub Release
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: files
+          merge-multiple: true
+      - name: Buat rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf files/web files/*.html 2>/dev/null || true
+          ls -la files
+          gh release create "v$VERSION_NAME" files/*.apk files/*.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Capo $VERSION_NAME" \
+            --notes "Android: unduh file .apk lalu pasang (izinkan instal dari sumber tidak dikenal). Windows: jalankan Capo-Setup-*.exe."
+
+  pages:
+    name: Web app (GitHub Pages)
+    needs: web
+    if: vars.CAPO_PAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: web
+          path: dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4

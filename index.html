@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080B10" />
+  <meta name="color-scheme" content="dark" />
+  <title>Capo</title>
+  <link rel="icon" type="image/png" href="./favicon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <!-- Tailwind, Inter, Chart.js & jsPDF kini dibundel lokal oleh Vite (src/main.js) agar jalan offline. -->
+</head>
+<body class="bg-base text-slate-100 font-sans antialiased selection:bg-limeaccent/30 selection:text-lime-200 min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ==================== SIDEBAR DESKTOP ==================== -->
+  <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-sidebar border-r border-borderdark z-30">
+    <!-- Brand Logo & Tagline -->
+    <div class="px-6 pt-6 pb-5">
+      <div class="flex items-center gap-3">
+        <img src="./img/logo.png" alt="Logo Capo" class="w-9 h-9 object-contain" />
+        <span class="text-xl font-bold tracking-tight text-white leading-none">Capo</span>
+      </div>
+    </div>
+
+    <!-- 7 Menu Navigasi Utama -->
+    <nav class="flex-1 px-3.5 py-2 space-y-1 overflow-y-auto">
+      <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium transition-all bg-limeaccent/15 text-limeaccent">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Dashboard
+      </button>
+
+      <button onclick="switchTab('transactions')" data-nav="transactions" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-surface transition-all">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+        Transactions
+      </button>
+
+      <button onclick="switchTab('budget')" data-nav="budget" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-surface transition-all">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+        Budget
+      </button>
+
+      <button onclick="switchTab('savings')" data-nav="savings" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-surface transition-all">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        Savings
+      </button>
+
+      <button onclick="switchTab('planned')" data-nav="planned" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-surface transition-all">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        Planned
+      </button>
+
+      <button onclick="switchTab('reports')" data-nav="reports" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-surface transition-all">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Reports
+      </button>
+
+      <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn w-full flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-slate-200 hover:bg-surface transition-all">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Settings
+      </button>
+    </nav>
+
+    <!-- Bottom Active Period Card -->
+    <div class="p-4 border-t border-borderdark">
+      <button onclick="openTransactionModal('expense')" class="w-full mb-3 py-2.5 px-4 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-lg shadow-limeaccent/15">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 4v16m8-8H4"/></svg>
+        Catat Transaksi
+      </button>
+
+      <div onclick="switchTab('reports')" class="cursor-pointer bg-surface hover:bg-surfaceHover border border-borderdark rounded-xl p-3 flex items-center justify-between transition-colors">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-slate-800/80 text-slate-300 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 block">Periode Aktif</span>
+            <span id="sidebar-period-label" class="text-xs font-semibold text-white">Desember 2026</span>
+          </div>
+        </div>
+        <span class="text-slate-500 text-xs">›</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-24 lg:pb-10">
+
+    <!-- Top Header Bar -->
+    <header class="safe-top sticky top-0 z-20 bg-base/90 backdrop-blur-md border-b border-borderdark/60 px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- Greeting Block -->
+      <div class="flex items-center gap-3">
+        <img src="./img/logo.png" alt="Logo Capo" class="w-9 h-9 object-contain lg:hidden" />
+        <h1 id="header-greeting" class="text-lg sm:text-xl font-bold text-white tracking-tight">Selamat Malam, Ponta 👋</h1>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-2 sm:gap-2.5 ml-auto">
+        <!-- Combined Month & Year Selector Pill -->
+        <div class="flex items-center bg-surface border border-borderdark rounded-xl px-2.5 py-1.5 gap-1.5">
+          <svg class="w-4 h-4 text-slate-400 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <select id="filter-month" onchange="handlePeriodChange()" class="bg-transparent text-slate-200 text-xs font-medium focus:outline-none cursor-pointer">
+            <option value="0" class="bg-surface">Januari</option>
+            <option value="1" class="bg-surface">Februari</option>
+            <option value="2" class="bg-surface">Maret</option>
+            <option value="3" class="bg-surface">April</option>
+            <option value="4" class="bg-surface">Mei</option>
+            <option value="5" class="bg-surface">Juni</option>
+            <option value="6" class="bg-surface">Juli</option>
+            <option value="7" class="bg-surface">Agustus</option>
+            <option value="8" class="bg-surface">September</option>
+            <option value="9" class="bg-surface">Oktober</option>
+            <option value="10" class="bg-surface">November</option>
+            <option value="11" class="bg-surface">Desember</option>
+          </select>
+          <select id="filter-year" onchange="handlePeriodChange()" class="bg-transparent text-slate-200 text-xs font-medium focus:outline-none cursor-pointer border-l border-borderdark pl-1.5">
+            <!-- Diisi otomatis via JS -->
+          </select>
+        </div>
+
+        <!-- Export PDF Quick Trigger -->
+        <button onclick="openExportPdfModal()" class="p-2 rounded-xl bg-surface hover:bg-surfaceHover border border-borderdark text-slate-300 hover:text-limeaccent transition-colors" title="Export Laporan PDF">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </button>
+
+        <!-- Notification Bell Button -->
+        <button onclick="scrollToAlerts()" class="relative p-2 rounded-xl bg-surface hover:bg-surfaceHover border border-borderdark text-slate-300 hover:text-white transition-colors" title="Peringatan & Info Keuangan">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+          <span id="bell-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500"></span>
+        </button>
+
+        <!-- Active Profile Switcher Pill (Ponta / Caca) -->
+        <button type="button" onclick="showLoginScreen()" title="Ganti pengguna" class="flex items-center bg-surface hover:bg-surfaceHover border border-borderdark rounded-xl px-2.5 py-1.5 gap-1.5 text-slate-200 text-xs font-medium transition-colors">
+          <img id="active-user-avatar" src="./img/ponta.webp" alt="" class="w-6 h-6 rounded-full bg-white object-cover" />
+          <span id="active-user-label">Ponta</span>
+          <svg class="w-3 h-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/></svg>
+        </button>
+
+        <!-- Quick Add Button (Desktop Top Bar) -->
+        <button onclick="openTransactionModal('expense')" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all">
+          + Catat
+        </button>
+      </div>
+    </header>
+
+    <!-- Loading Indicator -->
+    <div id="loading-bar" class="hidden w-full h-0.5 bg-slate-800 overflow-hidden">
+      <div class="h-full bg-limeaccent animate-pulse w-full"></div>
+    </div>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-[1380px] w-full mx-auto px-4 sm:px-8 pt-5 space-y-6">
+
+      <!-- ==================== TAB 1: DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="space-y-6">
+
+        <!-- ROW 1: Top Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4">
+          <!-- Card 1: Saldo Gabungan -->
+          <div class="xl:col-span-4 bg-surface border border-borderdark rounded-2xl p-5 flex items-center justify-between relative overflow-hidden">
+            <div class="space-y-2 z-10">
+              <div class="flex items-center gap-2 text-slate-400 text-xs font-medium">
+                <span>Saldo Gabungan Dompet</span>
+                <button onclick="toggleBalanceVisibility()" class="text-slate-400 hover:text-white transition-colors" title="Sembunyikan/Tampilkan Saldo">
+                  <svg id="eye-icon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                </button>
+              </div>
+              <p id="kpi-total-balance" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Rp0</p>
+              <div class="flex items-center gap-2 pt-0.5">
+                <span id="kpi-growth-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-limeaccent/15 text-limeaccent text-[11px] font-semibold">
+                  0%
+                </span>
+                <span class="text-[11px] text-slate-400">arus kas dari bulan lalu</span>
+              </div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl bg-limeaccent/10 border border-limeaccent/25 flex items-center justify-center text-limeaccent shrink-0">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            </div>
+          </div>
+
+          <!-- Card 2: Pemasukan Bulan Ini (Gaji + Bonus/Lainnya) -->
+          <div class="bg-surface border border-borderdark rounded-2xl p-5 flex flex-col justify-between xl:col-span-3">
+            <div class="flex items-center justify-between">
+              <div class="w-9 h-9 rounded-full bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-limeaccent/15 text-limeaccent font-semibold">Patokan %: Gaji</span>
+            </div>
+            <div class="mt-3">
+              <span class="text-xs text-slate-400 block">Pemasukan Bulan Ini</span>
+              <p id="kpi-month-income" class="text-lg sm:text-xl font-bold text-white mt-0.5 tracking-tight">Rp0</p>
+              <div class="mt-1.5 pt-1.5 border-t border-borderdark/60 flex items-center justify-between text-[11px]">
+                <span class="text-slate-400">Gaji Pokok: <strong id="kpi-month-salary" class="text-limeaccent">Rp0</strong></span>
+                <span class="text-slate-400">Bonus/Lain: <strong id="kpi-month-bonus" class="text-amber-300">Rp0</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 3: Pengeluaran Bulan Ini -->
+          <div class="bg-surface border border-borderdark rounded-2xl p-5 flex flex-col justify-between xl:col-span-2">
+            <div class="w-9 h-9 rounded-full bg-rose-500/15 text-rose-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+            </div>
+            <div class="mt-3">
+              <span class="text-xs text-slate-400 block">Pengeluaran Bulan Ini</span>
+              <p id="kpi-month-expense" class="text-lg sm:text-xl font-bold text-white mt-0.5 tracking-tight">Rp0</p>
+              <span class="text-[10px] text-slate-500 block mt-1.5">Khusus transaksi bulan aktif</span>
+            </div>
+          </div>
+
+          <!-- Card 4: Tabungan Lain (Sisa Bulan Sebelumnya) -->
+          <div class="bg-surface border border-purple-500/30 rounded-2xl p-5 flex flex-col justify-between xl:col-span-3 relative">
+            <div class="flex items-center justify-between">
+              <div class="w-9 h-9 rounded-full bg-purple-500/15 text-purple-400 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"/></svg>
+              </div>
+              <button onclick="openTransferPrevRolloverModal()" class="text-[10px] px-2.5 py-1 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 font-semibold transition-colors">
+                Amankan →
+              </button>
+            </div>
+            <div class="mt-3">
+              <span class="text-xs text-purple-300 font-medium block">Tabungan Lain (Sisa Bulan Lalu)</span>
+              <p id="kpi-prev-rollover" class="text-lg sm:text-xl font-bold text-white mt-0.5 tracking-tight">Rp0</p>
+              <span class="text-[10px] text-slate-400 block mt-1">Terpisah dari anggaran bulan ini</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROW 2: Rekap Anggaran Bulan Ini (Dihitung Murni dari Gaji Pokok) -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-semibold text-white">Rekap Anggaran Bulan Ini (Basis Gaji Pokok)</h2>
+              <p class="text-[11px] text-slate-400">Hanya membagi <strong class="text-limeaccent">Gaji Bulanan</strong> agar tidak tumpang tindih dengan Bonus/Pemasukan Lain & sisa bulan lalu</p>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-slate-400 block">Patokan Gaji Terbagi (100%): <strong id="total-budget-header" class="text-limeaccent font-semibold">Rp0</strong></span>
+              <span class="text-[11px] text-slate-400 block">Sisa Kas Bersih Bulan Ini: <strong id="kpi-month-net" class="text-white font-semibold">Rp0</strong></span>
+            </div>
+          </div>
+
+          <div id="dashboard-budget-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- Render otomatis via JS -->
+          </div>
+        </div>
+
+        <!-- ROW 3: Arus Kas Bulanan & Target Tabungan -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 bg-surface border border-borderdark rounded-2xl p-5 flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-sm sm:text-base font-semibold text-white">Arus Kas Bulanan</h2>
+              <div class="flex items-center gap-4 text-xs text-slate-300">
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-limeaccent inline-block"></span> Pemasukan</span>
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Pengeluaran</span>
+              </div>
+            </div>
+            <div class="relative flex-1 min-h-[220px]">
+              <canvas id="dailyCashflowChart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-surface border border-borderdark rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-4">
+                <h2 class="text-sm sm:text-base font-semibold text-white">Target Tabungan</h2>
+                <button onclick="switchTab('savings')" class="text-xs font-medium text-limeaccent hover:text-lime-300 transition-colors">
+                  Lihat Semua →
+                </button>
+              </div>
+              <div id="dashboard-savings-list" class="space-y-3">
+                <!-- Render via JS -->
+              </div>
+            </div>
+            <button onclick="openSavingsModal()" class="mt-4 w-full py-2 rounded-xl bg-base hover:bg-surfaceHover border border-borderdark text-xs text-slate-300 hover:text-limeaccent font-medium transition-colors">
+              + Tambah Target Tabungan
+            </button>
+          </div>
+        </div>
+
+        <!-- ROW 4: Transaksi Terakhir & Peringatan & Info Keuangan -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-surface border border-borderdark rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm sm:text-base font-semibold text-white">Transaksi Terakhir</h2>
+              <button onclick="switchTab('transactions')" class="text-xs font-medium text-limeaccent hover:text-lime-300 transition-colors">
+                Lihat Semua →
+              </button>
+            </div>
+            <div id="dashboard-recent-tx" class="divide-y divide-borderdark/70">
+              <!-- Render via JS -->
+            </div>
+          </div>
+
+          <div id="alerts-panel" class="lg:col-span-5 bg-surface border border-borderdark rounded-2xl p-5">
+            <div class="flex items-center gap-2 mb-4">
+              <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+              <h2 class="text-sm sm:text-base font-semibold text-white">Peringatan & Info Keuangan</h2>
+            </div>
+            <div id="dashboard-alerts-list" class="space-y-2.5">
+              <!-- Render via JS -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 2: TRANSACTIONS ==================== -->
+      <section id="tab-transactions" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface border border-borderdark rounded-2xl p-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Catatan Transaksi Harian</h2>
+            <p class="text-xs text-slate-400">Format standar: Nominal | Item | Kategori | Orang (Ponta/Caca/Bersama) | Tanggal</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="tx-filter-type" onchange="renderTransactionsTable()" class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent">
+              <option value="all">Semua Tipe</option>
+              <option value="income">Income (+)</option>
+              <option value="expense">Outcome (-)</option>
+              <option value="transfer">Transfer (⇄)</option>
+            </select>
+            <select id="tx-filter-person" onchange="renderTransactionsTable()" class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent">
+              <option value="all">Semua Orang</option>
+              <option value="Ponta">Ponta</option>
+              <option value="Caca">Caca</option>
+              <option value="Bersama">Bersama</option>
+            </select>
+            <input type="text" id="tx-search" oninput="renderTransactionsTable()" placeholder="Cari item..." class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent w-36 sm:w-48" />
+            <button onclick="exportMonthlyPDF()" class="px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 font-medium text-xs transition-all">
+              Export PDF Bulanan
+            </button>
+            <button onclick="openTransactionModal('expense')" class="px-4 py-2 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all">
+              + Tambah
+            </button>
+          </div>
+        </div>
+
+        <!-- Cek Item Bulanan: berapa kali sebuah item dibeli dalam bulan aktif -->
+        <div class="bg-surface border border-borderdark rounded-2xl p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h2 class="text-base font-semibold text-white">Cek Item Bulanan</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Berapa kali item dibeli pada <span id="item-check-period" class="text-slate-200">-</span>. Cocok sebagian kata: "bensin" juga menemukan "Bensin Pertalite".</p>
+            </div>
+            <input type="search" id="item-check-query" list="tx-note-suggestions" oninput="renderItemCheck()" placeholder="Ketik item, mis. bensin" autocomplete="off" class="bg-base border border-borderdark text-slate-200 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-limeaccent w-full sm:w-64" />
+          </div>
+          <div id="item-check-result"></div>
+          <div>
+            <p class="text-[11px] text-slate-400 mb-2">Paling sering dibeli bulan ini (ketuk untuk cek):</p>
+            <div id="item-check-top" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+        <datalist id="tx-note-suggestions"></datalist>
+
+        <div id="person-summary-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- Render via JS -->
+        </div>
+
+        <div class="bg-surface border border-borderdark rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-borderdark text-[11px] uppercase tracking-wider text-slate-400 bg-base/60">
+                  <th class="py-3.5 px-4 text-right">Nominal</th>
+                  <th class="py-3.5 px-4">Item / Keterangan</th>
+                  <th class="py-3.5 px-4">Kategori Pos</th>
+                  <th class="py-3.5 px-4">Orang</th>
+                  <th class="py-3.5 px-4">Tanggal</th>
+                  <th class="py-3.5 px-4">Dompet</th>
+                  <th class="py-3.5 px-4 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-tbody" class="divide-y divide-borderdark text-xs sm:text-sm">
+                <!-- Render via JS -->
+              </tbody>
+            </table>
+          </div>
+          <div id="transactions-empty" class="hidden py-12 text-center">
+            <p class="text-sm text-slate-400">Belum ada catatan transaksi pada bulan ini (Rp0).</p>
+            <button onclick="openTransactionModal('expense')" class="mt-3 px-4 py-2 rounded-xl bg-limeaccent text-slate-950 text-xs font-semibold">
+              + Catat Transaksi Pertama
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: BUDGET ==================== -->
+      <section id="tab-budget" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface border border-borderdark rounded-2xl p-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Pembagian Anggaran Otomatis (%) — Khusus Uang Gaji</h2>
+            <p class="text-xs text-slate-400">Total alokasi pengeluaran: <strong id="total-percentage-badge" class="text-limeaccent">100%</strong> dihitung murni dari <strong class="text-white">Gaji Bulanan</strong> (Bonus masuk ke Pemasukan Lainnya, sisa bulan lalu masuk Tabungan Lain)</p>
+          </div>
+          <button onclick="openCategoryModal()" class="px-4 py-2 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all self-start sm:self-auto">
+            + Tambah Pos Kategori
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div id="budget-detail-list" class="lg:col-span-7 space-y-3">
+            <!-- Render via JS -->
+          </div>
+
+          <div class="lg:col-span-5 bg-surface border border-borderdark rounded-2xl p-5 flex flex-col">
+            <h3 class="text-sm font-semibold text-white mb-1">Pie Chart Persentase Pengeluaran Bulanan</h3>
+            <p class="text-xs text-slate-400 mb-4">Proporsi aktual pengeluaran (%) pada bulan terpilih</p>
+            <div class="relative flex-1 min-h-[260px] flex items-center justify-center">
+              <canvas id="budgetPieChart"></canvas>
+              <div id="budget-pie-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-500">
+                Belum ada pengeluaran bulan ini
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SAVINGS ==================== -->
+      <section id="tab-savings" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface border border-borderdark rounded-2xl p-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Target Tabungan & Dana Impian</h2>
+            <p class="text-xs text-slate-400">Pantau progres tabungan Dana Darurat, DP Rumah, atau tujuan keuangan lainnya</p>
+          </div>
+          <button onclick="openSavingsModal()" class="px-4 py-2 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all self-start sm:self-auto">
+            + Target Tabungan Baru
+          </button>
+        </div>
+
+        <div id="savings-full-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Render via JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PLANNED ==================== -->
+      <section id="tab-planned" class="hidden space-y-6">
+        <!-- BAGIAN A: RENCANA BELANJA MULTI-ALOKASI -->
+        <div class="bg-surface border border-borderdark rounded-2xl p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-borderdark pb-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-limeaccent/15 text-limeaccent">Alokasi Dana 100%</span>
+                <h2 class="text-base font-semibold text-white">Rencana Belanja & Pengalokasian Dana</h2>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Tentukan sumber dana tiap barang dari <strong class="text-limeaccent">Kebutuhan Pokok (40%)</strong>, <strong class="text-sky-400">Keinginan (25%)</strong>, <strong class="text-purple-400">Tabungan (25%)</strong>, atau <strong class="text-amber-400">Sedekah (10%)</strong>.</p>
+            </div>
+            <button onclick="openWishlistModal()" class="px-4 py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all self-start sm:self-auto shrink-0">
+              + Tambah Rencana Belanja
+            </button>
+          </div>
+
+          <div id="wish-pillar-cards" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+            <!-- Render via JS -->
+          </div>
+
+          <div class="bg-base border border-borderdark rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-slate-200">Distribusi Rencana Belanja per Sumber Alokasi (Belum Terbeli)</span>
+              <span id="wish-bar-total-label" class="text-slate-400">Total Rencana: <strong class="text-white">Rp0</strong></span>
+            </div>
+            <div id="wish-allocation-bar" class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex gap-0.5"></div>
+            <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-0.5">
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-limeaccent"></span>Kebutuhan Pokok (40%)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>Keinginan (25%)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span>Tabungan (25%)</span>
+              <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Sedekah (10%)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-base border border-borderdark rounded-xl p-3.5">
+              <span class="text-[11px] text-slate-400 block">Total Harga Prediksi (Belum Terbeli)</span>
+              <p id="wish-kpi-predicted" class="text-base sm:text-lg font-bold text-amber-400 mt-1">Rp0</p>
+              <span id="wish-kpi-affordability" class="text-[11px] text-slate-400 mt-0.5 block">0 item menunggu</span>
+            </div>
+            <div class="bg-base border border-borderdark rounded-xl p-3.5">
+              <span class="text-[11px] text-slate-400 block">Total Harga Saat Beli (Terbeli)</span>
+              <p id="wish-kpi-actual" class="text-base sm:text-lg font-bold text-limeaccent mt-1">Rp0</p>
+              <span id="wish-kpi-bought-count" class="text-[11px] text-slate-400 mt-0.5 block">0 item sudah terbeli</span>
+            </div>
+            <div class="bg-base border border-borderdark rounded-xl p-3.5">
+              <span class="text-[11px] text-slate-400 block">Selisih Prediksi vs Realisasi</span>
+              <p id="wish-kpi-diff" class="text-base sm:text-lg font-bold text-white mt-1">Rp0</p>
+              <span id="wish-kpi-diff-note" class="text-[11px] text-slate-400 mt-0.5 block">Efisiensi harga belanja</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="wish-filter-pillar" onchange="renderKeinginanWishlist()" class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent">
+                <option value="all">Semua Alokasi Dana (100%)</option>
+                <option value="pokok">Kebutuhan Pokok (40%)</option>
+                <option value="keinginan">Keinginan (25%)</option>
+                <option value="tabungan">Tabungan (25%)</option>
+                <option value="sedekah">Sedekah (10%)</option>
+              </select>
+              <select id="wish-filter-status" onchange="renderKeinginanWishlist()" class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent">
+                <option value="all">Semua Status</option>
+                <option value="pending">Belum Selesai</option>
+                <option value="purchased">Selesai Terbeli (✓)</option>
+              </select>
+              <select id="wish-filter-person" onchange="renderKeinginanWishlist()" class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent">
+                <option value="all">Semua Orang</option>
+                <option value="Ponta">Ponta</option>
+                <option value="Caca">Caca</option>
+                <option value="Bersama">Bersama</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-slate-400">Urutkan:</span>
+              <select id="wish-sort-by" onchange="renderKeinginanWishlist()" class="bg-base border border-borderdark text-slate-200 text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-limeaccent">
+                <option value="vol_desc">Volume Terbanyak</option>
+                <option value="price_asc">Total Prediksi Terendah</option>
+                <option value="price_desc">Total Prediksi Tertinggi</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-borderdark rounded-xl">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-borderdark text-[11px] uppercase tracking-wider text-slate-400 bg-base/80">
+                  <th class="py-3.5 px-4 min-w-[165px]">Checklist Terbeli</th>
+                  <th class="py-3.5 px-4">Nama Produk</th>
+                  <th class="py-3.5 px-4">Alokasi Dana</th>
+                  <th class="py-3.5 px-4 text-center">Volume / Jumlah</th>
+                  <th class="py-3.5 px-4 text-right">Harga Prediksi</th>
+                  <th class="py-3.5 px-4 text-right">Harga Saat Beli</th>
+                  <th class="py-3.5 px-4">Tanggal Terbeli</th>
+                  <th class="py-3.5 px-4 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="wishlist-keinginan-tbody" class="divide-y divide-borderdark text-xs sm:text-sm"></tbody>
+            </table>
+            <div id="wishlist-keinginan-empty" class="hidden py-10 text-center bg-base/40">
+              <p class="text-xs sm:text-sm text-slate-400">Belum ada rencana belanja pada filter alokasi ini (Rp0).</p>
+              <button onclick="openWishlistModal()" class="mt-3 px-4 py-2 rounded-xl bg-surface border border-borderdark hover:border-limeaccent text-limeaccent text-xs font-medium">
+                + Tambah Produk Pertama
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN B: JADWAL PENGELUARAN / TAGIHAN UMUM -->
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface border border-borderdark rounded-2xl p-5">
+            <div>
+              <h2 class="text-base font-semibold text-white">Jadwal Tagihan & Pengeluaran Mendatang</h2>
+              <p class="text-xs text-slate-400">Jadwal tagihan rutin yang otomatis muncul di panel Peringatan Dashboard</p>
+            </div>
+            <button onclick="openPlannedModal()" class="px-4 py-2 rounded-xl bg-base hover:bg-surfaceHover border border-borderdark hover:border-limeaccent text-limeaccent font-semibold text-xs transition-all self-start sm:self-auto">
+              + Tambah Jadwal
+            </button>
+          </div>
+
+          <div id="planned-full-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: REPORTS ==================== -->
+      <section id="tab-reports" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-surface border border-borderdark rounded-2xl p-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Laporan Keuangan Bulanan & Tahunan (<span id="report-year-label">2026</span>)</h2>
+            <p class="text-xs text-slate-400">Visualisasi arus kas setahun penuh, pie chart bulanan, dan unduh laporan PDF</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportMonthlyPDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all">
+              Export PDF Bulanan
+            </button>
+            <button onclick="exportYearlyPDF()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/30 text-xs font-semibold transition-all">
+              Export PDF Tahunan
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-8 bg-surface border border-borderdark rounded-2xl p-5 flex flex-col">
+            <h3 class="text-sm font-semibold text-white mb-1">Perbandingan Pemasukan vs Pengeluaran (Jan – Des)</h3>
+            <p class="text-xs text-slate-400 mb-4">Akumulasi bulanan sepanjang tahun terpilih</p>
+            <div class="relative flex-1 min-h-[250px]">
+              <canvas id="yearlyChart"></canvas>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-surface border border-borderdark rounded-2xl p-5 flex flex-col">
+            <h3 class="text-sm font-semibold text-white mb-1">Pie Chart Persentase Bulanan</h3>
+            <p class="text-xs text-slate-400 mb-4">Distribusi pengeluaran (%) bulan terpilih</p>
+            <div class="relative flex-1 min-h-[250px] flex items-center justify-center">
+              <canvas id="categoryChart"></canvas>
+              <div id="category-chart-empty" class="hidden absolute inset-0 flex items-center justify-center text-xs text-slate-500">
+                Belum ada pengeluaran bulan ini
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderdark rounded-2xl overflow-hidden">
+          <div class="p-5 border-b border-borderdark">
+            <h3 class="text-sm font-semibold text-white">Tabel Rekapitulasi Tahunan (Januari – Desember)</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-borderdark text-[11px] uppercase tracking-wider text-slate-400 bg-base/50">
+                  <th class="py-3 px-4">Bulan</th>
+                  <th class="py-3 px-4 text-right">Pemasukan</th>
+                  <th class="py-3 px-4 text-right">Pengeluaran</th>
+                  <th class="py-3 px-4 text-right">Selisih (Tabungan)</th>
+                </tr>
+              </thead>
+              <tbody id="yearly-recap-tbody" class="divide-y divide-borderdark text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 7: SETTINGS ==================== -->
+      <section id="tab-settings" class="hidden space-y-6">
+        <div class="bg-surface border border-borderdark rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white">Daftar Dompet & Rekening</h2>
+              <p class="text-xs text-slate-400">Kelola tempat penyimpanan dana Anda (Otomatis bertambah/berkurang saat transaksi dicatat)</p>
+            </div>
+            <button onclick="openWalletModal()" class="px-3.5 py-2 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all">
+              + Dompet Baru
+            </button>
+          </div>
+          <div id="manage-wallets-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+        </div>
+
+        <div class="bg-surface border border-borderdark rounded-2xl p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-borderdark pb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white">Koneksi Google Sheet</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Data tersimpan di HP dan disinkronkan ke spreadsheet "Capo Satan" lewat Web App Apps Script.</p>
+            </div>
+            <button type="button" onclick="manualSync()" class="px-4 py-2 rounded-xl bg-base hover:bg-surfaceHover border border-borderdark hover:border-limeaccent text-limeaccent font-semibold text-xs transition-all self-start">
+              Sinkron Sekarang
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span id="sync-dot" class="w-2 h-2 rounded-full shrink-0 bg-slate-500"></span>
+            <span id="sync-status">Belum terhubung.</span>
+          </div>
+          <form onsubmit="saveSyncSettings(event)" class="space-y-3" autocomplete="off">
+            <div>
+              <label for="sync-url" class="block text-xs text-slate-400 mb-1.5">URL Web App (berakhiran /exec)</label>
+              <input type="url" id="sync-url" oninput="this.dataset.dirty='1'" placeholder="https://script.google.com/macros/s/…/exec" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+            </div>
+            <div>
+              <label for="sync-token" class="block text-xs text-slate-400 mb-1.5">Token (dari log fungsi setup di Apps Script)</label>
+              <input type="password" id="sync-token" oninput="this.dataset.dirty='1'" placeholder="token rahasia" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+            </div>
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-xs transition-all">
+              Simpan &amp; Tes Koneksi
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-surface border border-rose-500/25 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-sm font-semibold text-rose-400">Kosongkan Seluruh Nominal ke Rp 0</h3>
+            <p class="text-xs text-slate-400 mt-0.5">Menghapus seluruh transaksi, target tabungan, rencana pembelian, dan mengembalikan saldo dompet menjadi Rp 0.</p>
+          </div>
+          <button onclick="confirmResetAllData()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 text-xs font-semibold transition-all self-start sm:self-auto">
+            Reset Semua ke Rp 0
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== BOTTOM NAVIGATION MOBILE ==================== -->
+  <nav class="safe-bottom lg:hidden fixed bottom-0 inset-x-0 bg-sidebar/95 backdrop-blur-md border-t border-borderdark z-30 flex items-center justify-around h-16 px-1">
+    <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center flex-1 py-1 text-limeaccent">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <span class="text-[10px] font-medium mt-1">Dashboard</span>
+    </button>
+
+    <button onclick="switchTab('transactions')" data-nav="transactions" class="nav-btn-mobile flex flex-col items-center justify-center flex-1 py-1 text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      <span class="text-[10px] font-medium mt-1">Transaksi</span>
+    </button>
+
+    <button onclick="switchTab('budget')" data-nav="budget" class="nav-btn-mobile flex flex-col items-center justify-center flex-1 py-1 text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
+      <span class="text-[10px] font-medium mt-1">Budget</span>
+    </button>
+
+    <button onclick="openTransactionModal('expense')" class="flex items-center justify-center w-12 h-12 -mt-5 rounded-2xl bg-limeaccent text-slate-950 shadow-lg shadow-limeaccent/30 active:scale-95 transition-transform">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M12 4v16m8-8H4"/></svg>
+    </button>
+
+    <button onclick="switchTab('planned')" data-nav="planned" class="nav-btn-mobile flex flex-col items-center justify-center flex-1 py-1 text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      <span class="text-[10px] font-medium mt-1">Planned</span>
+    </button>
+
+    <button onclick="switchTab('reports')" data-nav="reports" class="nav-btn-mobile flex flex-col items-center justify-center flex-1 py-1 text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      <span class="text-[10px] font-medium mt-1">Reports</span>
+    </button>
+
+    <button onclick="switchTab('settings')" data-nav="settings" class="nav-btn-mobile flex flex-col items-center justify-center flex-1 py-1 text-slate-400">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/></svg>
+      <span class="text-[10px] font-medium mt-1">Settings</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: CATAT TRANSAKSI ==================== -->
+  <div id="modal-transaction" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface border border-borderdark w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Catat Transaksi Baru</h3>
+        <button onclick="closeModal('modal-transaction')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <form id="form-transaction" onsubmit="submitTransaction(event)" class="space-y-5">
+        <input type="hidden" id="tx-type" value="expense" />
+
+        <!-- LANGKAH 1: Label Orang -->
+        <div id="field-tx-person">
+          <label class="block text-xs font-semibold text-slate-300 mb-2"><span class="text-limeaccent">1.</span> Label Orang</label>
+          <input type="hidden" id="tx-person" value="Bersama" />
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-person="Ponta" onclick="setTxPerson('Ponta', true)" class="person-btn py-2.5 rounded-xl text-xs font-semibold border border-borderdark bg-base text-slate-300">Ponta</button>
+            <button type="button" data-person="Caca" onclick="setTxPerson('Caca', true)" class="person-btn py-2.5 rounded-xl text-xs font-semibold border border-borderdark bg-base text-slate-300">Caca</button>
+            <button type="button" data-person="Bersama" onclick="setTxPerson('Bersama', true)" class="person-btn py-2.5 rounded-xl text-xs font-semibold border border-limeaccent bg-limeaccent/15 text-limeaccent">Bersama</button>
+          </div>
+        </div>
+
+        <!-- LANGKAH 2: Tanggal & Kategori -->
+        <div class="space-y-3">
+          <label class="block text-xs font-semibold text-slate-300"><span class="text-limeaccent">2.</span> Tanggal &amp; Kategori Pos</label>
+          <div class="grid grid-cols-3 gap-1.5 bg-base p-1 rounded-xl border border-borderdark">
+            <button type="button" id="btn-type-expense" onclick="setTxType('expense')" class="py-2 rounded-lg text-xs font-semibold transition-all bg-rose-500 text-white">Outcome (-)</button>
+            <button type="button" id="btn-type-income" onclick="setTxType('income')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white">Income (+)</button>
+            <button type="button" id="btn-type-transfer" onclick="setTxType('transfer')" class="py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-white">Transfer (⇄)</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="tx-date" class="block text-xs text-slate-400 mb-1.5">Tanggal</label>
+              <input type="date" id="tx-date" required onchange="updateTxNoteHint()" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+            </div>
+            <div id="field-tx-category">
+              <label for="tx-category" class="block text-xs text-slate-400 mb-1.5">Kategori Pos</label>
+              <select id="tx-category" onchange="handleCategorySelectionChange()" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none"></select>
+            </div>
+          </div>
+          <div>
+            <label id="label-tx-wallet" for="tx-wallet" class="block text-xs text-slate-400 mb-1.5">Sumber Dana (Dompet)</label>
+            <select id="tx-wallet" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"></select>
+          </div>
+          <div id="field-tx-wallet-to" class="hidden">
+            <label for="tx-wallet-to" class="block text-xs text-slate-400 mb-1.5">Ke Dompet Tujuan</label>
+            <select id="tx-wallet-to" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"></select>
+          </div>
+        </div>
+
+        <!-- LANGKAH 3: Nominal & Keterangan -->
+        <div class="space-y-3">
+          <label class="block text-xs font-semibold text-slate-300"><span class="text-limeaccent">3.</span> Nominal &amp; Keterangan</label>
+          <div>
+            <label for="tx-amount" class="block text-xs text-slate-400 mb-1.5">Nominal (Rp)</label>
+            <input type="number" id="tx-amount" required min="1" step="any" inputmode="numeric" placeholder="0" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-4 py-3 text-lg font-bold text-white focus:outline-none" />
+          </div>
+          <div>
+            <label for="tx-note" class="block text-xs text-slate-400 mb-1.5">Keterangan / Nama Item</label>
+            <input type="text" id="tx-note" required list="tx-note-suggestions" oninput="updateTxNoteHint()" autocomplete="off" placeholder="Contoh: Bensin, Seblak, Belanja Mingguan..." class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+            <p id="tx-note-hint" class="hidden text-[11px] text-sky-300 mt-1.5"></p>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm transition-all">
+          Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TARGET TABUNGAN BARU ==================== -->
+  <div id="modal-savings" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Target Tabungan Baru</h3>
+        <button onclick="closeModal('modal-savings')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitSavingsGoal(event)" class="space-y-4">
+        <input type="hidden" id="sav-id" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nama Target Tabungan</label>
+          <input type="text" id="sav-name" required placeholder="Contoh: Dana Darurat, DP Rumah, Liburan" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nominal Target (Rp)</label>
+          <input type="number" id="sav-target" required min="1" step="any" placeholder="0" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Saldo Terkumpul Awal (Rp)</label>
+          <input type="number" id="sav-current" min="0" step="any" value="0" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm">
+          Simpan Target Tabungan
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH SETORAN TABUNGAN ==================== -->
+  <div id="modal-savings-deposit" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-white">Tambah Setoran Tabungan</h3>
+          <p id="sav-deposit-label" class="text-xs text-purple-300 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('modal-savings-deposit')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitSavingsDeposit(event)" class="space-y-4">
+        <input type="hidden" id="sav-deposit-id" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nominal Setoran (Rp)</label>
+          <input type="number" id="sav-deposit-amount" required min="1" step="any" placeholder="0" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-base font-bold text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm">
+          Simpan Setoran
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT RENCANA BELANJA MULTI-ALOKASI ==================== -->
+  <div id="modal-wishlist-item" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-surface border border-borderdark w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="modal-wishlist-title" class="text-base font-semibold text-white">Tambah Rencana Belanja</h3>
+          <p class="text-[11px] text-limeaccent">Pilih sumber pengalokasian dana: Kebutuhan Pokok, Keinginan, Tabungan, atau Sedekah</p>
+        </div>
+        <button onclick="closeModal('modal-wishlist-item')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <form onsubmit="submitWishlistItem(event)" class="space-y-4">
+        <input type="hidden" id="wish-id" />
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nama Produk</label>
+          <input type="text" id="wish-name" required placeholder="Contoh: Sembako Bulanan, Headset, Emas Antam, Paket Sedekah..." class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none" />
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs text-slate-400">Sumber Pengalokasian Dana</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-wish-pillar="pokok" onclick="selectWishlistPillar('pokok')" class="wish-pillar-btn p-2.5 rounded-xl border border-borderdark bg-base text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Kebutuhan Pokok</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-limeaccent/15 text-limeaccent">40%</span>
+              </div>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Ponta 20% • Caca 20%</span>
+            </button>
+
+            <button type="button" data-wish-pillar="keinginan" onclick="selectWishlistPillar('keinginan')" class="wish-pillar-btn p-2.5 rounded-xl border border-sky-400 bg-sky-500/10 text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Keinginan</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400">25%</span>
+              </div>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Gaya hidup & hobi</span>
+            </button>
+
+            <button type="button" data-wish-pillar="tabungan" onclick="selectWishlistPillar('tabungan')" class="wish-pillar-btn p-2.5 rounded-xl border border-borderdark bg-base text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Tabungan</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-400">25%</span>
+              </div>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Aset & dana masa depan</span>
+            </button>
+
+            <button type="button" data-wish-pillar="sedekah" onclick="selectWishlistPillar('sedekah')" class="wish-pillar-btn p-2.5 rounded-xl border border-borderdark bg-base text-left transition-all">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Sedekah</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">10%</span>
+              </div>
+              <span class="text-[10px] text-slate-400 block mt-0.5">Berbagi & amal sosial</span>
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Detail Pos Anggaran</label>
+            <select id="wish-category" onchange="handleWishlistCategoryChange()" required class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none"></select>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs text-slate-400">Volume / Jumlah Pembelian (Kali / Pcs)</label>
+            <span class="text-[10px] text-slate-500">Bisa dicentang bertahap sesuai volume</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" id="wish-volume" oninput="updateWishlistModalBudgetPreview()" required min="1" max="100" step="1" value="1" class="w-24 bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-sm font-bold text-limeaccent focus:outline-none" />
+            <div class="flex-1 grid grid-cols-4 gap-1">
+              <button type="button" onclick="setWishlistVolume(1)" class="py-2 rounded-lg bg-base hover:bg-surfaceHover border border-borderdark text-[11px] text-slate-300">1x</button>
+              <button type="button" onclick="setWishlistVolume(2)" class="py-2 rounded-lg bg-base hover:bg-surfaceHover border border-borderdark text-[11px] text-slate-300">2x</button>
+              <button type="button" onclick="setWishlistVolume(4)" class="py-2 rounded-lg bg-base hover:bg-surfaceHover border border-borderdark text-[11px] text-limeaccent font-medium">4x (Mingguan)</button>
+              <button type="button" onclick="setWishlistVolume(8)" class="py-2 rounded-lg bg-base hover:bg-surfaceHover border border-borderdark text-[11px] text-slate-300">8x</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Harga Prediksi Satuan (Rp / 1x)</label>
+            <input type="number" id="wish-predicted" oninput="updateWishlistModalBudgetPreview()" required min="0" step="any" placeholder="0" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Untuk Siapa (Orang)</label>
+            <select id="wish-person" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+              <option value="Ponta">Ponta</option>
+              <option value="Caca">Caca</option>
+              <option value="Bersama" selected>Bersama</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="wish-modal-budget-preview" class="bg-base border border-borderdark rounded-xl p-3 text-xs space-y-1"></div>
+
+        <div id="wish-modal-history-wrap" class="hidden bg-base border border-borderdark rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-200">Riwayat Centang Terbeli</span>
+            <span id="wish-modal-history-badge" class="text-[11px] text-limeaccent font-semibold">0/0</span>
+          </div>
+          <div id="wish-modal-history-list" class="space-y-1.5 max-h-32 overflow-y-auto text-xs"></div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm transition-all">
+          Simpan Rencana Belanja
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: KONFIRMASI CHECKLIST TERBELI ==================== -->
+  <div id="modal-wishlist-buy" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="buy-wish-title" class="text-base font-semibold text-white">Konfirmasi Pembelian ke-1</h3>
+          <p id="buy-wish-subtitle" class="text-xs text-limeaccent mt-0.5 truncate"></p>
+        </div>
+        <button onclick="closeModal('modal-wishlist-buy')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <form onsubmit="submitWishlistBuyConfirm(event)" class="space-y-3.5">
+        <input type="hidden" id="buy-wish-id" />
+
+        <div class="bg-base border border-borderdark rounded-xl p-3 flex items-center justify-between text-xs">
+          <span class="text-slate-400">Harga Prediksi Satuan (1x):</span>
+          <span id="buy-wish-pred-display" class="font-semibold text-slate-200">Rp0</span>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Alokasi Dana (Pos Anggaran)</label>
+          <select id="buy-wish-category" onchange="document.getElementById('buy-wish-cat-label').textContent = this.options[this.selectedIndex]?.text || ''" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></select>
+        </div>
+
+        <div>
+          <label id="buy-wish-actual-label" class="block text-xs text-slate-400 mb-1.5">Harga Saat Beli (Rp)</label>
+          <input type="number" id="buy-wish-actual" required min="1" step="any" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-base font-bold text-limeaccent focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Tanggal Terbeli</label>
+            <input type="date" id="buy-wish-date" required class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Orang</label>
+            <select id="buy-wish-person" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              <option value="Ponta">Ponta</option>
+              <option value="Caca">Caca</option>
+              <option value="Bersama">Bersama</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-base border border-borderdark rounded-xl p-3 space-y-2.5">
+          <label class="flex items-start gap-2.5 cursor-pointer select-none">
+            <input type="checkbox" id="buy-wish-record-tx" checked onchange="document.getElementById('buy-wish-wallet-wrap').classList.toggle('hidden', !this.checked)" class="w-4 h-4 mt-0.5 rounded accent-limeaccent cursor-pointer" />
+            <span class="text-xs text-slate-200 leading-snug">Otomatis catat sebagai pengeluaran pada pos <strong id="buy-wish-cat-label" class="text-limeaccent">Keinginan</strong></span>
+          </label>
+          <div id="buy-wish-wallet-wrap">
+            <label class="block text-[11px] text-slate-400 mb-1">Sumber Dompet / Rekening</label>
+            <select id="buy-wish-wallet" class="w-full bg-surface border border-borderdark rounded-lg px-3 py-2 text-xs text-white focus:outline-none"></select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm transition-all">
+          ✓ Tandai Terbeli
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RENCANA PEMBELIAN (PLANNED) ==================== -->
+  <div id="modal-planned" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold text-white">Tambah Rencana Pembelian</h3>
+        <button onclick="closeModal('modal-planned')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitPlannedItem(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nama Rencana / Tagihan</label>
+          <input type="text" id="plan-name" required placeholder="Contoh: Headset, Servis Motor, Kost" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Estimasi Biaya (Rp)</label>
+          <input type="number" id="plan-amount" required min="1" step="any" placeholder="0" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Tanggal Target</label>
+          <input type="date" id="plan-date" required class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Kategori Pos</label>
+            <select id="plan-category" class="w-full bg-base border border-borderdark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limeaccent"></select>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1.5">Orang</label>
+            <select id="plan-person" class="w-full bg-base border border-borderdark rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-limeaccent">
+              <option value="Ponta">Ponta</option>
+              <option value="Caca">Caca</option>
+              <option value="Bersama" selected>Bersama</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm">
+          Simpan Rencana
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT DOMPET ==================== -->
+  <div id="modal-wallet" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-wallet-title" class="text-base font-semibold text-white">Tambah Dompet</h3>
+        <button onclick="closeModal('modal-wallet')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitWallet(event)" class="space-y-4">
+        <input type="hidden" id="wallet-id" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nama Dompet / Rekening</label>
+          <input type="text" id="wallet-name" required placeholder="Contoh: BCA, Mandiri, GoPay, Tunai" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Tipe Penyimpanan</label>
+          <select id="wallet-type" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent">
+            <option value="Bank">Rekening Bank</option>
+            <option value="E-Wallet">E-Wallet / QRIS</option>
+            <option value="Cash">Uang Tunai (Cash)</option>
+            <option value="Investasi">Tabungan / Investasi</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Saldo Saat Ini (Rp) — mengoreksi saldo awal</label>
+          <input type="number" id="wallet-balance" required step="any" value="0" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm">
+          Simpan Dompet
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TAMBAH / EDIT KATEGORI ==================== -->
+  <div id="modal-category" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-category-title" class="text-base font-semibold text-white">Tambah Kategori Pos</h3>
+        <button onclick="closeModal('modal-category')" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <form onsubmit="submitCategory(event)" class="space-y-4">
+        <input type="hidden" id="cat-id" />
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nama Pos / Kategori</label>
+          <input type="text" id="cat-name" required placeholder="Contoh: Kebutuhan Pokok (Ponta)" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Jenis Arus Kas</label>
+          <select id="cat-kind" onchange="toggleBudgetField()" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent">
+            <option value="expense">Pengeluaran / Tabungan</option>
+            <option value="income">Pemasukan (Gaji / Bonus)</option>
+          </select>
+        </div>
+        <div id="field-cat-budget">
+          <label class="block text-xs text-slate-400 mb-1.5">Persentase Alokasi (%)</label>
+          <div class="relative">
+            <input type="number" id="cat-percentage" min="0" max="100" step="any" value="0" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 pr-10 text-sm text-white focus:outline-none focus:border-limeaccent" />
+            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-semibold">%</span>
+          </div>
+          <label for="cat-pillar" class="block text-xs text-slate-400 mb-1.5 mt-4">Masuk Pilar Anggaran</label>
+          <select id="cat-pillar" class="w-full bg-base border border-borderdark rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-limeaccent">
+            <option value="pokok">Kebutuhan Pokok</option>
+            <option value="keinginan">Keinginan</option>
+            <option value="tabungan">Tabungan</option>
+            <option value="sedekah">Sedekah</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-limeaccent hover:bg-lime-300 text-slate-950 font-semibold text-sm">
+          Simpan Kategori
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL EXPORT REKAPAN PDF ==================== -->
+  <div id="modal-export-pdf" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-md rounded-2xl p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-white">Export Rekapan Keuangan (PDF)</h3>
+          <p id="export-period-label" class="text-xs text-limeaccent mt-0.5">Periode Terpilih</p>
+        </div>
+        <button onclick="closeModal('modal-export-pdf')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <button onclick="exportMonthlyPDF()" class="w-full p-4 rounded-xl bg-base hover:bg-surfaceHover border border-borderdark hover:border-limeaccent text-left transition-all flex items-center justify-between gap-3">
+          <div>
+            <span class="text-sm font-semibold text-white block">Laporan Rekapan Bulanan (PDF)</span>
+            <span class="text-xs text-slate-400 block mt-0.5">Gaji Pokok, Bonus/Lainnya, Tabungan Lain, Persentase Pos & Transaksi</span>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-limeaccent/15 text-limeaccent text-xs font-bold shrink-0">Bulanan</span>
+        </button>
+
+        <button onclick="exportYearlyPDF()" class="w-full p-4 rounded-xl bg-base hover:bg-surfaceHover border border-borderdark hover:border-indigo-400 text-left transition-all flex items-center justify-between gap-3">
+          <div>
+            <span class="text-sm font-semibold text-white block">Laporan Rekapan Tahunan (PDF)</span>
+            <span class="text-xs text-slate-400 block mt-0.5">Akumulasi Pemasukan, Pengeluaran & Surplus Januari – Desember</span>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 text-xs font-bold shrink-0">Tahunan</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: AMANKAN TABUNGAN LAIN (SISA BULAN SEBELUMNYA) ==================== -->
+  <div id="modal-rollover-transfer" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-semibold text-white">Kelola Tabungan Lain (Sisa Bulan Lalu)</h3>
+          <p class="text-xs text-purple-300 mt-0.5">Dana sisa dari bulan-bulan sebelumnya dipisahkan agar tidak bercampur dengan Gaji bulan ini.</p>
+        </div>
+        <button onclick="closeModal('modal-rollover-transfer')" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+
+      <div class="bg-base border border-purple-500/30 rounded-xl p-3.5 flex items-center justify-between">
+        <span class="text-xs text-slate-300">Akumulasi Sisa Bulan Sebelumnya:</span>
+        <span id="rollover-modal-amount" class="text-base font-extrabold text-purple-300">Rp0</span>
+      </div>
+
+      <form onsubmit="submitRolloverToSavings(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Alokasikan ke Target Tabungan Lain</label>
+          <select id="rollover-target-goal" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none"></select>
+        </div>
+
+        <div id="rollover-new-goal-wrap" class="hidden">
+          <label class="block text-xs text-slate-400 mb-1.5">Nama Target Tabungan Baru</label>
+          <input type="text" id="rollover-new-goal-name" value="Tabungan Lain (Sisa Bulan Lalu)" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1.5">Nominal yang Dipindahkan (Rp)</label>
+          <input type="number" id="rollover-move-amount" required min="1" step="any" class="w-full bg-base border border-borderdark focus:border-limeaccent rounded-xl px-3.5 py-2.5 text-sm font-bold text-white focus:outline-none" />
+        </div>
+
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-semibold text-xs transition-all">
+          Masukkan ke Target Tabungan Lain
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KONFIRMASI CUSTOM ==================== -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderdark w-full max-w-sm rounded-2xl p-6 space-y-4">
+      <h3 id="confirm-title" class="text-base font-semibold text-white">Konfirmasi</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-base border border-borderdark text-slate-300 text-xs font-medium">
+          Batal
+        </button>
+        <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-surface border border-borderdark text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm">
+      <span id="toast-dot" class="w-2 h-2 rounded-full bg-limeaccent"></span>
+      <span id="toast-msg">Tersimpan</span>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <!-- ==================== LAYAR MASUK (setiap aplikasi dibuka) ==================== -->
+  <div id="login-screen" class="fixed inset-0 z-[70] bg-base flex flex-col items-center justify-center px-6" style="padding-top: var(--sat); padding-bottom: var(--sab);">
+    <div class="w-full max-w-sm space-y-8 text-center">
+      <div class="flex flex-col items-center gap-3">
+        <img src="./img/logo.png" alt="Logo Capo" class="w-20 h-20 object-contain" />
+        <h1 class="text-2xl font-bold text-white tracking-tight">Capo</h1>
+      </div>
+      <div class="space-y-3">
+        <p class="text-sm font-medium text-slate-300">Masuk sebagai</p>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" data-login="Ponta" onclick="loginAs('Ponta')" class="login-btn group bg-surface hover:bg-surfaceHover border border-borderdark hover:border-limeaccent rounded-2xl p-5 flex flex-col items-center gap-3 transition-all active:scale-95">
+            <img src="./img/ponta.webp" alt="Ponta" class="w-20 h-20 rounded-full bg-white object-cover border-2 border-borderdark group-hover:border-limeaccent transition-colors" />
+            <span class="text-base font-semibold text-white">Ponta</span>
+          </button>
+          <button type="button" data-login="Caca" onclick="loginAs('Caca')" class="login-btn group bg-surface hover:bg-surfaceHover border border-borderdark hover:border-sky-400 rounded-2xl p-5 flex flex-col items-center gap-3 transition-all active:scale-95">
+            <img src="./img/caca.webp" alt="Caca" class="w-20 h-20 rounded-full bg-white object-cover border-2 border-borderdark group-hover:border-sky-400 transition-colors" />
+            <span class="text-base font-semibold text-white">Caca</span>
+          </button>
+        </div>
+        <p id="login-last-user" class="text-[11px] text-slate-500"></p>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-relaxed">Tanpa kata sandi: hanya menandai siapa yang sedang memakai aplikasi. Bisa diganti kapan saja lewat tombol nama di kanan atas.</p>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

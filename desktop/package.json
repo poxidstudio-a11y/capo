@@ -1,0 +1,44 @@
+{
+  "name": "capo-desktop",
+  "productName": "Capo",
+  "version": "2.0.0",
+  "description": "Capo - aplikasi keuangan Ponta & Caca (desktop)",
+  "author": "Capo",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "copy-web": "node -e \"const fs=require('fs');fs.rmSync('web',{recursive:true,force:true});fs.cpSync('../dist','web',{recursive:true})\"",
+    "start": "npm run copy-web && electron .",
+    "dist": "npm run copy-web && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.capo.keuangan",
+    "productName": "Capo",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "icon.png",
+      "web/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Capo",
+      "artifactName": "Capo-Setup-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

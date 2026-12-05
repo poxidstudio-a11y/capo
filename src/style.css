@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Inset area aman (notch / gesture bar). Android: variabel --safe-area-inset-* disuntik Capacitor SystemBars (insetsHandling: css).
+   iOS & browser: env(). */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+}
+
+.safe-top { padding-top: calc(1rem + var(--sat)); }
+@media (min-width: 1024px) { .safe-top { padding-top: 1rem; } }
+
+nav.safe-bottom {
+  height: calc(4rem + var(--sab));
+  padding-bottom: var(--sab);
+}
+body { padding-bottom: var(--sab); }
+@media (min-width: 1024px) { body { padding-bottom: 0; } }
+
+html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+
+/* Scrollbar minimalis (dari versi lama) */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #080B10; }
+::-webkit-scrollbar-thumb { background: #1D2536; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #2E3A52; }
+
+/* Hilangkan spinner input angka */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; }
