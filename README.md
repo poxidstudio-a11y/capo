@@ -8,6 +8,23 @@ HP (Capacitor WebView)  ──POST JSON + token──>  Apps Script Web App (gas
   localStorage + antrean offline
 ```
 
+## 0. Unduh & pasang aplikasi
+
+| Platform | Cara |
+|---|---|
+| **Android** | Buka [Releases](https://github.com/poxidstudio-a11y/capo/releases/latest) di HP → unduh `Capo-2.0.x.apk` → buka → izinkan *instal dari sumber tidak dikenal*. Versi baru dipasang menimpa yang lama (data tetap). |
+| **Windows** | Dari Releases unduh `Capo-Setup-2.0.x.exe` → jalankan. Bila muncul "Windows protected your PC": *More info → Run anyway* (installer tidak bersertifikat code-signing). |
+| **Web / Mac / laptop lain** | Buka https://poxidstudio-a11y.github.io/capo/ di Chrome/Edge → ikon *Install* di address bar. Di iPhone: Safari → Bagikan → *Add to Home Screen*. |
+
+Setiap perangkat: **Settings → Koneksi Google Sheet** → isi URL Web App + token (sekali per perangkat).
+
+### Rilis versi baru (otomatis)
+
+Setiap `git push` ke `main` menjalankan [workflow](.github/workflows/build.yml): tes backend → build web → APK + installer .exe → GitHub Release `v2.0.<nomor build>` → web app di GitHub Pages.
+
+- Kunci tanda tangan APK disimpan di `../kunci-android/` (**di luar repo**, jangan sampai hilang: tanpa kunci yang sama, APK baru tidak bisa menimpa yang lama). Diunggah ke GitHub Secrets sekali dengan `scripts/upload-secrets.ps1`. Tanpa secret, workflow membuat APK *debug*.
+- Repo ini **publik**: jangan menaruh token, URL Web App, atau ID spreadsheet di kode. ID spreadsheet disimpan `setup` di Script Properties (`SHEET_ID`).
+
 ## 1. Pasang backend (sekali saja, ±5 menit)
 
 1. Buka spreadsheet "Capo Satan" → menu **Ekstensi → Apps Script**.
@@ -31,6 +48,7 @@ npm install
 npm run mock     # server tiruan yang menjalankan gas/Code.gs asli — http://localhost:8787/exec, token: test-token
 npm run dev      # aplikasi di http://localhost:5173
 npm run test:gas # 13 tes backend
+cd desktop && npm install && npm start   # coba versi desktop (setelah npm run build)
 ```
 
 ## Isi spreadsheet "Capo Satan"
@@ -78,6 +96,9 @@ Untuk memasang ke iPhone diperlukan **Apple Developer Program** (USD 99/tahun) �
 | `src/sync.js` | Antrean offline, diff per baris, kirim/tarik ke server |
 | `src/native.js` | Simpan PDF via lembar Bagikan, deteksi aplikasi kembali aktif |
 | `mock/` | Simulator Apps Script + tes + server tiruan |
+| `desktop/` | Pembungkus Electron untuk installer Windows |
+| `public/` | Logo, avatar, ikon, manifest & service worker PWA |
+| `.github/workflows/` | Build & rilis otomatis |
 | `android/`, `ios/` | Proyek native hasil Capacitor (`npm run sync` setelah mengubah kode web) |
 
 ## Apa yang berubah dari versi lama
