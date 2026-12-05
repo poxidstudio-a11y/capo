@@ -41,13 +41,23 @@ Setiap `git push` ke `main` menjalankan [workflow](.github/workflows/build.yml):
 > Kalau `Code.gs` diubah nanti: **Terapkan → Kelola deployment → Edit (ikon pensil) → Versi: Versi baru → Terapkan**.
 > Jangan membuat "Deployment baru" lagi, karena URL-nya akan berubah.
 
+### Pindahkan data dari Capo versi lama
+
+1. Tempel `gas/Code.gs` terbaru ke Apps Script spreadsheet "Capo Satan" → **Simpan**.
+2. Muat ulang spreadsheet "Capo Satan" → menu **Capo → Impor data dari Capo lama…**
+3. Tempel link spreadsheet lama → **OK** → **Ya**. (Pertama kali, Google meminta izin membuka spreadsheet lain.)
+4. Muncul ringkasan jumlah data & saldo dompet. Cocokkan saldo dengan aplikasi lama.
+5. Di aplikasi: **Settings → Sinkron Sekarang** (atau buka ulang aplikasi).
+
+Catatan: saldo dompet lama dikonversi menjadi saldo awal (saldo lama − efek transaksi lama) sehingga saldo tampil sama; "current" tabungan menjadi dana awal; persentase kategori lama ikut dipakai. Impor aman diulang (upsert per id), tapi koreksi yang dibuat di aplikasi baru pada baris hasil impor akan ditimpa lagi oleh versi lama. Spreadsheet lama tidak diubah.
+
 ## 2. Kembangkan & uji di PC (tanpa Google)
 
 ```powershell
 npm install
 npm run mock     # server tiruan yang menjalankan gas/Code.gs asli — http://localhost:8787/exec, token: test-token
 npm run dev      # aplikasi di http://localhost:5173
-npm run test:gas # 13 tes backend
+npm run test:gas # 14 tes backend
 cd desktop && npm install && npm start   # coba versi desktop (setelah npm run build)
 ```
 

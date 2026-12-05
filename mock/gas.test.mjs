@@ -168,3 +168,69 @@ test('kolom tambahan buatan pengguna di kanan lembar data tidak ditimpa aplikasi
   assert.equal(sh.data[1][7], 9);
   assert.equal(gas.post({ token: T, action: 'getAll' }).data.transactions[0].amount, 9);
 });
+
+test('impor data Capo lama: konversi saldo, tabungan, pilar, tanggal campuran; aman diulang', () => {
+  const gas = createGas();
+  gas.post({ token: T, action: 'getAll' });
+  // transaksi yang sudah dicatat di aplikasi baru harus tetap ada
+  const baru = { id: 'tx_baru', date: '2026-12-01', type: 'expense', categoryId: 'c_exp_want', person: 'Caca', walletId: 'w1', walletToId: '', amount: 1000, note: 'baru' };
+  gas.post({ token: T, action: 'applyOps', ops: [{ op: 'upsert', table: 'transactions', row: baru }] });
+
+  const old = gas.addSpreadsheet('OLD_SHEET_ID_1234567890abcdefghij');
+  const fill = (name, rows) => { old.insertSheet(name).data = rows; };
+  fill('Wallets', [['id', 'name', 'type', 'balance'], ['w1', 'Rekening Utama', 'Bank', 6466632], ['w2', 'E-Wallet / QRIS', 'E-Wallet', 'Rp0']]);
+  fill('Categories', [['id', 'name', 'kind', 'percentage', 'defaultPerson'],
+    ['c_inc1', 'Gaji Bulanan', 'income', 0, 'Bersama'], ['c_exp_want', 'Keinginan', 'expense', 30, 'Bersama'],
+    ['c_exp_save', 'Tabungan', 'expense', 20, 'Bersama'], ['c_exp_charity', 'Sedekah', 'expense', 10, 'Bersama'], ['c_exp_ponta', 'Kebutuhan Pokok (Ponta)', 'expense', 20, 'Ponta']]);
+  fill('Transactions', [['id', 'date', 'type', 'categoryId', 'person', 'walletId', 'walletToId', 'amount', 'note'],
+    ['tx_a', '2026-11-07', 'income', 'c_inc1', 'Caca', 'w1', '', 'Rp5,000,000', 'Gaji Bulanan'],
+    ['tx_b', 'Sun Nov 08 2026 00:00:00 GMT+0700 (Western Indonesia Time)', 'expense', 'c_exp_ponta', 'ponta', 'w1', '', 10000, 'Outside'],
+    ['tx_c', new Date(2026, 10, 9), 'expense', 'c_exp_ponta', 'Ponta', 'w1', '', 20000, 'Makan Siang'],
+    ['tx_d', '2026-11-10', 'transfer', '', 'Ponta', 'w1', 'w2', 50000, 'isi e-wallet'],
+    ['tx_rusak', 'kemarin', 'expense', 'c_exp_ponta', 'Ponta', 'w1', '', 1, 'x'],
+    ['', '', '', '', '', '', '', '', '']]);
+  fill('Savings', [['id', 'name', 'target', 'current'], ['sav_1', 'Laptop', 'Rp4,000,000', 3000000]]);
+  fill('Planned', [['id', 'name', 'amount', 'date', 'categoryId', 'person']]);
+
+  const r = gas.call('imporDariSpreadsheet_', 'OLD_SHEET_ID_1234567890abcdefghij');
+  assert.equal(r.counts.transactions, 4);
+  assert.equal(r.skipped.length, 1);
+  assert.match(r.skipped[0], /tx_rusak/);
+
+  const data = gas.post({ token: T, action: 'getAll' }).data;
+  const tx = id => data.transactions.find(t => t.id === id);
+  assert.equal(tx('tx_a').amount, 5000000);
+  assert.equal(tx('tx_b').date, '2026-11-08');
+  assert.equal(tx('tx_b').person, 'Ponta');
+  assert.equal(tx('tx_c').date, '2026-11-09');
+  assert.ok(tx('tx_baru'), 'transaksi aplikasi baru tetap ada');
+
+  // saldo yang dihitung aplikasi (saldo awal + transaksi lama) = saldo lama
+  const oldTx = data.transactions.filter(t => t.id !== 'tx_baru');
+  const saldo = w => {
+    const wal = data.wallets.find(x => x.id === w);
+    return oldTx.reduce((s, t) => s
+      + (t.type === 'income' && t.walletId === w ? t.amount : 0)
+      - (t.type === 'expense' && t.walletId === w ? t.amount : 0)
+      - (t.type === 'transfer' && t.walletId === w ? t.amount : 0)
+      + (t.type === 'transfer' && t.walletToId === w ? t.amount : 0), wal.initialBalance);
+  };
+  assert.equal(saldo('w1'), 6466632);
+  assert.equal(saldo('w2'), 0);
+  assert.equal(data.wallets.length, 4, 'dompet w3, w4 bawaan tetap ada');
+
+  const cat = id => data.categories.find(c => c.id === id);
+  assert.equal(cat('c_exp_want').percentage, 30);
+  assert.equal(cat('c_exp_want').pillar, 'keinginan');
+  assert.equal(cat('c_exp_save').pillar, 'tabungan');
+  assert.equal(cat('c_exp_charity').pillar, 'sedekah');
+  assert.equal(cat('c_exp_ponta').pillar, 'pokok');
+  assert.equal(cat('c_inc1').pillar, '');
+  assert.deepEqual(data.savingsGoals, [{ id: 'sav_1', name: 'Laptop', target: 4000000, initial: 3000000 }]);
+
+  // dijalankan ulang: tidak ada data ganda
+  gas.call('imporDariSpreadsheet_', 'OLD_SHEET_ID_1234567890abcdefghij');
+  const again = gas.post({ token: T, action: 'getAll' }).data;
+  assert.equal(again.transactions.length, 5);
+  assert.equal(again.wallets.find(w => w.id === 'w1').initialBalance, data.wallets.find(w => w.id === 'w1').initialBalance);
+});

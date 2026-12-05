@@ -81,6 +81,8 @@ function onOpen() {
     .createMenu('Capo')
     .addItem('Rapikan tampilan & perbarui laporan', 'rapikanSpreadsheet')
     .addItem('Tampilkan token aplikasi', 'tampilkanToken')
+    .addSeparator()
+    .addItem('Impor data dari Capo lama…', 'imporDataLama')
     .addToUi();
 }
 
@@ -768,4 +770,209 @@ function arrangeTabs_(ss) {
     }
   });
   ss.setActiveSheet(ss.getSheetByName(VIEW.ringkasan));
+}
+
+/* =====================================================================================
+ * IMPOR DATA DARI CAPO VERSI LAMA
+ * Menu Capo → "Impor data dari Capo lama…" → tempel link spreadsheet lama.
+ * Membaca lembar lama (Wallets, Categories, Transactions, Savings, Planned, WishlistKeinginan)
+ * lalu menulis ke lembar Data_* lewat applyOps_ (upsert per id: aman dijalankan ulang, tidak membuat data ganda).
+ * Perbedaan format yang dikonversi:
+ *  - Wallets.balance (saldo sekarang) → initialBalance = saldo lama − efek semua transaksi lama,
+ *    sehingga saldo yang dihitung aplikasi sama persis dengan saldo lama.
+ *  - Savings.current → initial (dana awal).
+ *  - Categories tanpa kolom pillar → pilar ditebak dari id/nama.
+ *  - Tanggal campuran ("2026-11-07", "Sun Nov 08 2026 …", atau sel tanggal) → yyyy-mm-dd.
+ * ===================================================================================== */
+
+const OLD_SHEETS = {
+  wallets: ['Wallets'],
+  categories: ['Categories'],
+  transactions: ['Transactions'],
+  savingsGoals: ['Savings'],
+  plannedItems: ['Planned'],
+  keinginanWishlist: ['WishlistKeinginan', 'Wishlist']
+};
+const MONTH_ABBR = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
+
+function imporDataLama() {
+  const ui = SpreadsheetApp.getUi();
+  const ask = ui.prompt('Impor data dari Capo versi lama',
+    'Tempel link (atau ID) spreadsheet lama yang berisi lembar Wallets, Transactions, dst:', ui.ButtonSet.OK_CANCEL);
+  if (ask.getSelectedButton() !== ui.Button.OK) return;
+  const m = String(ask.getResponseText()).match(/[-\w]{25,}/);
+  if (!m) {
+    ui.alert('Link / ID spreadsheet tidak dikenali.');
+    return;
+  }
+  const ok = ui.alert('Lanjutkan impor?',
+    'Data spreadsheet lama akan dimasukkan ke database ini.\n\n' +
+    '• Baris dengan ID sama (dompet w1–w4, kategori bawaan) DITIMPA dengan versi lama.\n' +
+    '• Transaksi yang sudah dicatat di aplikasi baru TETAP ada.\n' +
+    '• Aman dijalankan ulang: tidak membuat data ganda.\n' +
+    '• Spreadsheet lama tidak diubah sama sekali.', ui.ButtonSet.YES_NO);
+  if (ok !== ui.Button.YES) return;
+  const r = imporDariSpreadsheet_(m[0]);
+  ui.alert('Impor selesai', ringkasanImpor_(r), ui.ButtonSet.OK);
+}
+
+function imporDariSpreadsheet_(oldId) {
+  const old = SpreadsheetApp.openById(oldId);
+  const tz = old.getSpreadsheetTimeZone();
+  const read = function (table) {
+    const names = OLD_SHEETS[table];
+    for (let i = 0; i < names.length; i++) {
+      const sh = old.getSheetByName(names[i]);
+      if (sh) return rowsAsObjects_(sh);
+    }
+    return [];
+  };
+
+  const ops = [];
+  const counts = {};
+  const skipped = [];
+  const push = function (table, row) {
+    ops.push({ op: 'upsert', table: table, row: row });
+    counts[table] = (counts[table] || 0) + 1;
+  };
+
+  read('categories').forEach(function (c) {
+    const kind = String(c.kind).trim() === 'income' ? 'income' : 'expense';
+    push('categories', {
+      id: c.id, name: str_(c.name), kind: kind, percentage: num_(c.percentage),
+      defaultPerson: person_(c.defaultPerson),
+      pillar: str_(c.pillar) || (kind === 'expense' ? guessPillar_(c.id, c.name) : '')
+    });
+  });
+
+  const txs = [];
+  read('transactions').forEach(function (t) {
+    const type = str_(t.type).toLowerCase();
+    const date = normDate_(t.date, tz);
+    if (['income', 'expense', 'transfer'].indexOf(type) === -1 || !date) {
+      skipped.push(t.id + ' (' + (date ? 'jenis "' + t.type + '"' : 'tanggal "' + t.date + '"') + ')');
+      return;
+    }
+    const row = {
+      id: t.id, date: date, type: type, categoryId: str_(t.categoryId), person: person_(t.person),
+      walletId: str_(t.walletId), walletToId: str_(t.walletToId), amount: num_(t.amount), note: str_(t.note)
+    };
+    txs.push(row);
+    push('transactions', row);
+  });
+
+  // Efek transaksi lama ke tiap dompet, untuk menghitung saldo awal.
+  const net = {};
+  const add = function (w, v) { if (w) net[w] = (net[w] || 0) + v; };
+  txs.forEach(function (t) {
+    if (t.type === 'income') add(t.walletId, t.amount);
+    else if (t.type === 'expense') add(t.walletId, -t.amount);
+    else { add(t.walletId, -t.amount); add(t.walletToId, t.amount); }
+  });
+
+  const balances = [];
+  read('wallets').forEach(function (w) {
+    const hasCurrent = Object.prototype.hasOwnProperty.call(w, 'balance');
+    const current = num_(hasCurrent ? w.balance : w.initialBalance);
+    const initialBalance = hasCurrent ? current - (net[w.id] || 0) : current;
+    push('wallets', { id: w.id, name: str_(w.name), type: str_(w.type), initialBalance: initialBalance });
+    balances.push({ name: str_(w.name), balance: initialBalance + (net[w.id] || 0) });
+  });
+
+  read('savingsGoals').forEach(function (s) {
+    const hasCurrent = Object.prototype.hasOwnProperty.call(s, 'current');
+    push('savingsGoals', { id: s.id, name: str_(s.name), target: num_(s.target), initial: num_(hasCurrent ? s.current : s.initial) });
+  });
+
+  read('plannedItems').forEach(function (p) {
+    push('plannedItems', {
+      id: p.id, name: str_(p.name), amount: num_(p.amount), date: normDate_(p.date, tz),
+      categoryId: str_(p.categoryId), person: person_(p.person)
+    });
+  });
+
+  read('keinginanWishlist').forEach(function (w) {
+    push('keinginanWishlist', {
+      id: w.id, productName: str_(w.productName), categoryId: str_(w.categoryId), volume: num_(w.volume) || 1,
+      predictedPrice: num_(w.predictedPrice), actualPrice: num_(w.actualPrice),
+      isPurchased: w.isPurchased === true || String(w.isPurchased).toUpperCase() === 'TRUE',
+      purchasedDate: normDate_(w.purchasedDate, tz), person: person_(w.person),
+      linkedTxId: str_(w.linkedTxId), purchasesJson: str_(w.purchasesJson)
+    });
+  });
+
+  const res = applyOps_(ops);
+  if (!res.ok) throw new Error('Impor gagal: ' + res.error);
+  return { counts: counts, skipped: skipped, balances: balances };
+}
+
+function ringkasanImpor_(r) {
+  const label = { transactions: 'Transaksi', wallets: 'Dompet', categories: 'Kategori', savingsGoals: 'Target tabungan', plannedItems: 'Tagihan', keinginanWishlist: 'Wishlist' };
+  const lines = Object.keys(label).map(function (t) { return label[t] + ': ' + (r.counts[t] || 0); });
+  lines.push('', 'Saldo dompet setelah impor:');
+  r.balances.forEach(function (b) { lines.push('• ' + b.name + ': Rp' + Math.round(b.balance).toLocaleString('id-ID')); });
+  if (r.skipped.length) lines.push('', 'Dilewati (' + r.skipped.length + '): ' + r.skipped.slice(0, 10).join(', '));
+  lines.push('', 'Buka ulang aplikasi (atau Settings → Sinkron Sekarang) untuk menarik data ini.');
+  return lines.join('\n');
+}
+
+/** Baris lembar → objek berdasarkan judul kolom di baris 1. Baris tanpa id dilewati. */
+function rowsAsObjects_(sh) {
+  const values = sh.getDataRange().getValues();
+  if (values.length < 2) return [];
+  const header = values[0].map(function (h) { return String(h).trim(); });
+  const out = [];
+  for (let r = 1; r < values.length; r++) {
+    const obj = {};
+    header.forEach(function (h, c) { if (h) obj[h] = values[r][c]; });
+    obj.id = String(obj.id == null ? '' : obj.id).trim();
+    if (obj.id) out.push(obj);
+  }
+  return out;
+}
+
+function str_(v) {
+  return v == null ? '' : String(v).trim();
+}
+
+/** Angka dari sel angka atau teks seperti "Rp6,466,632" / "Rp 6.466.632" (rupiah tanpa desimal). */
+function num_(v) {
+  if (typeof v === 'number') return v;
+  const s = str_(v);
+  if (!s) return 0;
+  const n = Number(s.replace(/[^\d-]/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+
+function person_(v) {
+  const s = str_(v).toLowerCase();
+  if (s === 'ponta') return 'Ponta';
+  if (s === 'caca') return 'Caca';
+  if (s === 'bersama' || s === '') return 'Bersama';
+  return str_(v);
+}
+
+function guessPillar_(id, name) {
+  const s = (String(id) + ' ' + String(name)).toLowerCase();
+  if (/charity|sedekah|zakat|infaq|infak/.test(s)) return 'sedekah';
+  if (/save|tabung|invest/.test(s)) return 'tabungan';
+  if (/want|keinginan|hiburan|jajan/.test(s)) return 'keinginan';
+  return 'pokok';
+}
+
+/** "2026-11-07", "Sun Nov 08 2026 00:00:00 GMT+0700 (…)", atau sel tanggal → "yyyy-mm-dd". */
+function normDate_(v, tz) {
+  if (Object.prototype.toString.call(v) === '[object Date]') {
+    return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, tz, 'yyyy-MM-dd');
+  }
+  const s = str_(v);
+  if (!s) return '';
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+  // Teks hasil Date.toString(): ambil tanggal yang tertulis, jangan dikonversi zona waktu.
+  m = s.match(/^[A-Za-z]{3},? ([A-Za-z]{3}) (\d{1,2}) (\d{4})/);
+  if (m && MONTH_ABBR[m[1]]) return m[3] + '-' + ('0' + MONTH_ABBR[m[1]]).slice(-2) + '-' + ('0' + m[2]).slice(-2);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); // dd/mm/yyyy
+  if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+  return '';
 }

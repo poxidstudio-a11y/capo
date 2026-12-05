@@ -116,7 +116,7 @@ chainable(FakeSheet.prototype, ['setFrozenRows', 'setFrozenColumns', 'setTabColo
   'setHiddenGridlines', 'setConditionalFormatRules']);
 
 class FakeSpreadsheet {
-  constructor() { this.list = [new FakeSheet('Sheet1', this)]; this.active = null; }
+  constructor(id = 'sim-sheet-id') { this.id = id; this.list = [new FakeSheet('Sheet1', this)]; this.active = null; }
   get sheets() { return new Map(this.list.map(s => [s.name, s])); }
   getSheets() { return this.list.slice(); }
   getSheetByName(n) { return this.list.find(s => s.name === n) || null; }
@@ -139,12 +139,13 @@ class FakeSpreadsheet {
     if (!sh) throw new Error('Sheet tidak ada: ' + name);
     return sh.getRange(ref);
   }
-  getId() { return 'sim-sheet-id'; }
+  getId() { return this.id; }
   getSpreadsheetTimeZone() { return 'Asia/Jakarta'; }
 }
 
 export function createGas({ token = 'test-token' } = {}) {
   const ss = new FakeSpreadsheet();
+  const others = new Map(); // spreadsheet lain (mis. data Capo lama untuk tes impor)
   const props = new Map();
   if (token) props.set('CAPO_TOKEN', token);
   const logs = [];
@@ -152,7 +153,11 @@ export function createGas({ token = 'test-token' } = {}) {
 
   const context = {
     SpreadsheetApp: {
-      openById: id => { if (id !== ss.getId()) throw new Error('Spreadsheet tidak ditemukan: ' + id); return ss; },
+      openById: id => {
+        if (id === ss.getId()) return ss;
+        if (others.has(id)) return others.get(id);
+        throw new Error('Spreadsheet tidak ditemukan: ' + id);
+      },
       getActiveSpreadsheet: () => ss,
       BandingTheme: { LIGHT_GREY: 'LIGHT_GREY' },
       ProtectionType: { RANGE: 'RANGE', SHEET: 'SHEET' },
@@ -196,6 +201,8 @@ export function createGas({ token = 'test-token' } = {}) {
     logs,
     props,
     setup: () => context.setup(),
+    call: (name, ...args) => context[name](...args),
+    addSpreadsheet: id => { const s = new FakeSpreadsheet(id); s.list = []; others.set(id, s); return s; },
     doGet: () => JSON.parse(context.doGet().getContent()),
     post: body => JSON.parse(context.doPost({ postData: { contents: typeof body === 'string' ? body : JSON.stringify(body) } }).getContent()),
     sheetRows: name => (ss.getSheetByName(name) || { data: [] }).data
