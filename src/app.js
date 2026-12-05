@@ -407,6 +407,14 @@ async function saveSyncSettings(e) {
   const tokEl = document.getElementById('sync-token');
   const url = urlEl.value.trim();
   const token = tokEl.value.trim();
+  if (/github\.io/i.test(url)) {
+    showToast('Itu alamat aplikasinya, bukan server. Ambil URL dari Apps Script: Terapkan → Kelola deployment → URL aplikasi web (…/exec).', 'error');
+    return;
+  }
+  if (/script\.google\.com\/.*\/dev$/.test(url)) {
+    showToast('URL berakhiran /dev hanya untuk uji coba. Pakai URL deployment yang berakhiran /exec.', 'error');
+    return;
+  }
   if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url) && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) {
     showToast('URL harus berbentuk https://script.google.com/macros/s/…/exec', 'error');
     return;
