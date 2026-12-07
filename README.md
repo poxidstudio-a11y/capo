@@ -49,7 +49,7 @@ Setiap `git push` ke `main` menjalankan [workflow](.github/workflows/build.yml):
 4. Muncul ringkasan jumlah data & saldo dompet. Cocokkan saldo dengan aplikasi lama.
 5. Di aplikasi: **Settings → Sinkron Sekarang** (atau buka ulang aplikasi).
 
-Catatan: saldo dompet lama dikonversi menjadi saldo awal (saldo lama − efek transaksi lama) sehingga saldo tampil sama; "current" tabungan menjadi dana awal; persentase kategori lama ikut dipakai. Impor aman diulang (upsert per id), tapi koreksi yang dibuat di aplikasi baru pada baris hasil impor akan ditimpa lagi oleh versi lama. Spreadsheet lama tidak diubah.
+Catatan: saldo dompet lama dikonversi menjadi saldo awal (saldo lama − efek transaksi lama) sehingga saldo tampil sama; "current" tabungan menjadi dana awal; kategori & nama dompet yang sudah ada di database baru tidak diubah (persentase baru tetap), hanya kategori yang belum ada yang ditambahkan; target tabungan dengan nama sama digabung (dana lama jadi saldo awalnya). Impor aman diulang (upsert per id), tapi transaksi hasil impor yang dikoreksi di aplikasi baru akan ditimpa lagi oleh versi lama bila impor diulang. Spreadsheet lama tidak diubah.
 
 ## 2. Kembangkan & uji di PC (tanpa Google)
 

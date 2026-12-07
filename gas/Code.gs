@@ -522,7 +522,9 @@ function buildRingkasan_(ss) {
   sh.getRange('B11').setFormula(walFilter('C'));
   sh.getRange('C11').setFormula(walFilter('D'));
   const walSum = function (walletCol, type) {
-    return '=ARRAYFORMULA(IF(' + W + '="","",SUMIFS(' + TX + '!$H:$H,' + TX + '!$' + walletCol + ':$' + walletCol + ',' + W + ',' + TX + '!$C:$C,"' + type + '")))';
+    // SUMIF (bukan SUMIFS): hanya SUMIF yang dihitung per baris di dalam ARRAYFORMULA.
+    // Dua syarat (dompet + jenis) digabung jadi satu kunci "id|jenis".
+    return '=ARRAYFORMULA(IF(' + W + '="","",SUMIF(' + TX + '!$' + walletCol + ':$' + walletCol + '&"|"&' + TX + '!$C:$C,' + W + '&"|' + type + '",' + TX + '!$H:$H)))';
   };
   sh.getRange('D11').setFormula(walSum('F', 'income'));
   sh.getRange('E11').setFormula(walSum('F', 'expense'));
@@ -542,7 +544,7 @@ function buildRingkasan_(ss) {
   sh.getRange('B34').setFormula('=IFERROR(FILTER(ARRAYFORMULA(PROPER(' + CAT + '!$F$2:$F)),' + isExp + '),"")');
   sh.getRange('C34').setFormula('=IFERROR(FILTER(' + CAT + '!$D$2:$D,' + isExp + '),"")');
   sh.getRange('D34').setFormula('=ARRAYFORMULA(IF(' + C + '="","",ROUND(C34:C63/100*$B$7)))');
-  sh.getRange('E34').setFormula('=ARRAYFORMULA(IF(' + C + '="","",SUMIFS(' + TX + '!$H:$H,' + TX + '!$D:$D,' + C + ',' + TX + '!$C:$C,"expense",' + TX + '!$B:$B,' + P + '&"*")))');
+  sh.getRange('E34').setFormula('=ARRAYFORMULA(IF(' + C + '="","",SUMIF(' + TX + '!$D:$D&"|"&' + TX + '!$C:$C&"|"&' + TX + '!$B:$B,' + C + '&"|expense|"&' + P + '&"*",' + TX + '!$H:$H)))');
   sh.getRange('F34').setFormula('=ARRAYFORMULA(IF(' + C + '="","",D34:D63-E34:E63))');
   sh.getRange('G34').setFormula('=ARRAYFORMULA(IF(' + C + '="","",IF(D34:D63>0,E34:E63/D34:D63,0)))');
   sh.getRange('A64').setValue('Total');
@@ -559,7 +561,7 @@ function buildRingkasan_(ss) {
   sh.getRange('I68').setFormula('=IFERROR(FILTER(' + SAV + '!$A$2:$A,' + SAV + '!$A$2:$A<>""),"")');
   sh.getRange('A68').setFormula('=IFERROR(FILTER(' + SAV + '!$B$2:$B,' + SAV + '!$A$2:$A<>""),"")');
   sh.getRange('B68').setFormula('=IFERROR(FILTER(' + SAV + '!$C$2:$C,' + SAV + '!$A$2:$A<>""),"")');
-  sh.getRange('C68').setFormula('=ARRAYFORMULA(IF(' + S + '="","",IFERROR(VLOOKUP(' + S + ',' + SAV + '!$A:$D,4,FALSE),0)+SUMIFS(' + DEP + '!$D:$D,' + DEP + '!$B:$B,' + S + ')))');
+  sh.getRange('C68').setFormula('=ARRAYFORMULA(IF(' + S + '="","",IFERROR(VLOOKUP(' + S + ',' + SAV + '!$A:$D,4,FALSE),0)+SUMIF(' + DEP + '!$B:$B,' + S + ',' + DEP + '!$D:$D)))');
   sh.getRange('D68').setFormula('=ARRAYFORMULA(IF(' + S + '="","",IF(B68:B87-C68:C87>0,B68:B87-C68:C87,0)))');
   sh.getRange('E68').setFormula('=ARRAYFORMULA(IF(' + S + '="","",IF(B68:B87>0,C68:C87/B68:B87,0)))');
   sh.getRange('B68:D87').setNumberFormat(MONEY_FMT);
@@ -807,7 +809,8 @@ function imporDataLama() {
   }
   const ok = ui.alert('Lanjutkan impor?',
     'Data spreadsheet lama akan dimasukkan ke database ini.\n\n' +
-    '• Baris dengan ID sama (dompet w1–w4, kategori bawaan) DITIMPA dengan versi lama.\n' +
+    '• Kategori & nama dompet yang sudah ada TIDAK diubah (persentase Anda tetap). Hanya saldo awal dompet yang diisi.\n' +
+    '• Target tabungan dengan nama sama digabung (tidak dobel); dana lama masuk ke saldo awalnya.\n' +
     '• Transaksi yang sudah dicatat di aplikasi baru TETAP ada.\n' +
     '• Aman dijalankan ulang: tidak membuat data ganda.\n' +
     '• Spreadsheet lama tidak diubah sama sekali.', ui.ButtonSet.YES_NO);
@@ -831,12 +834,26 @@ function imporDariSpreadsheet_(oldId) {
   const ops = [];
   const counts = {};
   const skipped = [];
+  const merged = [];
   const push = function (table, row) {
     ops.push({ op: 'upsert', table: table, row: row });
     counts[table] = (counts[table] || 0) + 1;
   };
+  // Data yang sudah ada di database baru: pengaturan pengguna di sini didahulukan.
+  const cur = getAll_();
+  const byId = function (table) {
+    const m = {};
+    cur[table].forEach(function (r) { m[r.id] = r; });
+    return m;
+  };
+  const curCats = byId('categories');
+  const curWallets = byId('wallets');
+  const curSavings = byId('savingsGoals');
+  const savByName = {};
+  cur.savingsGoals.forEach(function (g) { savByName[str_(g.name).toLowerCase()] = g; });
 
   read('categories').forEach(function (c) {
+    if (curCats[c.id]) return; // sudah ada: jangan timpa persentase/nama yang diatur di aplikasi baru
     const kind = String(c.kind).trim() === 'income' ? 'income' : 'expense';
     push('categories', {
       id: c.id, name: str_(c.name), kind: kind, percentage: num_(c.percentage),
@@ -875,13 +892,23 @@ function imporDariSpreadsheet_(oldId) {
     const hasCurrent = Object.prototype.hasOwnProperty.call(w, 'balance');
     const current = num_(hasCurrent ? w.balance : w.initialBalance);
     const initialBalance = hasCurrent ? current - (net[w.id] || 0) : current;
-    push('wallets', { id: w.id, name: str_(w.name), type: str_(w.type), initialBalance: initialBalance });
-    balances.push({ name: str_(w.name), balance: initialBalance + (net[w.id] || 0) });
+    const ada = curWallets[w.id];
+    const name = ada ? ada.name : str_(w.name);
+    push('wallets', { id: w.id, name: name, type: ada ? ada.type : str_(w.type), initialBalance: initialBalance });
+    balances.push({ name: name, balance: initialBalance + (net[w.id] || 0) });
   });
 
   read('savingsGoals').forEach(function (s) {
     const hasCurrent = Object.prototype.hasOwnProperty.call(s, 'current');
-    push('savingsGoals', { id: s.id, name: str_(s.name), target: num_(s.target), initial: num_(hasCurrent ? s.current : s.initial) });
+    const initial = num_(hasCurrent ? s.current : s.initial);
+    // Target dengan nama sama yang dibuat di aplikasi baru (ID lain): gabungkan, jangan dobel.
+    const sama = curSavings[s.id] ? null : savByName[str_(s.name).toLowerCase()];
+    if (sama) {
+      push('savingsGoals', { id: sama.id, name: sama.name, target: num_(sama.target) || num_(s.target), initial: initial });
+      merged.push(str_(s.name));
+      return;
+    }
+    push('savingsGoals', { id: s.id, name: str_(s.name), target: num_(s.target), initial: initial });
   });
 
   read('plannedItems').forEach(function (p) {
@@ -903,7 +930,7 @@ function imporDariSpreadsheet_(oldId) {
 
   const res = applyOps_(ops);
   if (!res.ok) throw new Error('Impor gagal: ' + res.error);
-  return { counts: counts, skipped: skipped, balances: balances };
+  return { counts: counts, skipped: skipped, balances: balances, merged: merged };
 }
 
 function ringkasanImpor_(r) {
@@ -911,6 +938,7 @@ function ringkasanImpor_(r) {
   const lines = Object.keys(label).map(function (t) { return label[t] + ': ' + (r.counts[t] || 0); });
   lines.push('', 'Saldo dompet setelah impor:');
   r.balances.forEach(function (b) { lines.push('• ' + b.name + ': Rp' + Math.round(b.balance).toLocaleString('id-ID')); });
+  if (r.merged && r.merged.length) lines.push('', 'Target tabungan digabung ke yang sudah ada: ' + r.merged.join(', '));
   if (r.skipped.length) lines.push('', 'Dilewati (' + r.skipped.length + '): ' + r.skipped.slice(0, 10).join(', '));
   lines.push('', 'Buka ulang aplikasi (atau Settings → Sinkron Sekarang) untuk menarik data ini.');
   return lines.join('\n');

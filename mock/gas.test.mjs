@@ -153,6 +153,15 @@ test('rumus laporan: kurung & tanda kutip seimbang, hanya merujuk lembar yang ad
   assert.ok(count > 50, 'rumus terlalu sedikit: ' + count);
   const ring = gas.ss.getSheetByName('Ringkasan');
   assert.match(ring.formulas.get('7,1'), /^=SUMIFS\(Data_Transaksi!\$H:\$H,Data_Transaksi!\$C:\$C,"income"/);
+  // Regresi: SUMIFS di dalam ARRAYFORMULA TIDAK dihitung per baris di Google Sheets
+  // (semua dompet sempat tampil dengan angka dompet pertama). Harus SUMIF dengan kunci gabungan.
+  for (const sh of gas.ss.getSheets()) {
+    for (const [cell, f] of sh.formulas) {
+      assert.ok(!(f.includes('ARRAYFORMULA(') && f.includes('SUMIFS(')), `SUMIFS dalam ARRAYFORMULA di ${sh.getName()} ${cell}`);
+    }
+  }
+  assert.equal(ring.formulas.get('11,4'),
+    '=ARRAYFORMULA(IF($I$11:$I$30="","",SUMIF(Data_Transaksi!$F:$F&"|"&Data_Transaksi!$C:$C,$I$11:$I$30&"|income",Data_Transaksi!$H:$H)))');
 });
 
 test('kolom tambahan buatan pengguna di kanan lembar data tidak ditimpa aplikasi', () => {
@@ -175,13 +184,21 @@ test('impor data Capo lama: konversi saldo, tabungan, pilar, tanggal campuran; a
   // transaksi yang sudah dicatat di aplikasi baru harus tetap ada
   const baru = { id: 'tx_baru', date: '2026-12-01', type: 'expense', categoryId: 'c_exp_want', person: 'Caca', walletId: 'w1', walletToId: '', amount: 1000, note: 'baru' };
   gas.post({ token: T, action: 'applyOps', ops: [{ op: 'upsert', table: 'transactions', row: baru }] });
+  // pengaturan yang sudah dibuat di aplikasi baru: persentase diubah, target tabungan dengan nama sama, dompet diganti nama
+  const want = gas.post({ token: T, action: 'getAll' }).data.categories.find(c => c.id === 'c_exp_want');
+  gas.post({ token: T, action: 'applyOps', ops: [
+    { op: 'upsert', table: 'categories', row: { ...want, percentage: 20 } },
+    { op: 'upsert', table: 'savingsGoals', row: { id: 'sav_new', name: 'Ijazah Ponta', target: 5000000, initial: 0 } },
+    { op: 'upsert', table: 'wallets', row: { id: 'w1', name: 'BCA', type: 'Bank', initialBalance: 0 } }
+  ] });
 
   const old = gas.addSpreadsheet('OLD_SHEET_ID_1234567890abcdefghij');
   const fill = (name, rows) => { old.insertSheet(name).data = rows; };
   fill('Wallets', [['id', 'name', 'type', 'balance'], ['w1', 'Rekening Utama', 'Bank', 6466632], ['w2', 'E-Wallet / QRIS', 'E-Wallet', 'Rp0']]);
   fill('Categories', [['id', 'name', 'kind', 'percentage', 'defaultPerson'],
     ['c_inc1', 'Gaji Bulanan', 'income', 0, 'Bersama'], ['c_exp_want', 'Keinginan', 'expense', 30, 'Bersama'],
-    ['c_exp_save', 'Tabungan', 'expense', 20, 'Bersama'], ['c_exp_charity', 'Sedekah', 'expense', 10, 'Bersama'], ['c_exp_ponta', 'Kebutuhan Pokok (Ponta)', 'expense', 20, 'Ponta']]);
+    ['c_exp_save', 'Tabungan', 'expense', 20, 'Bersama'], ['c_exp_charity', 'Sedekah', 'expense', 10, 'Bersama'], ['c_exp_ponta', 'Kebutuhan Pokok (Ponta)', 'expense', 20, 'Ponta'],
+    ['c_hiburan', 'Hiburan', 'expense', 5, 'Bersama']]);
   fill('Transactions', [['id', 'date', 'type', 'categoryId', 'person', 'walletId', 'walletToId', 'amount', 'note'],
     ['tx_a', '2026-11-07', 'income', 'c_inc1', 'Caca', 'w1', '', 'Rp5,000,000', 'Gaji Bulanan'],
     ['tx_b', 'Sun Nov 08 2026 00:00:00 GMT+0700 (Western Indonesia Time)', 'expense', 'c_exp_ponta', 'ponta', 'w1', '', 10000, 'Outside'],
@@ -189,7 +206,8 @@ test('impor data Capo lama: konversi saldo, tabungan, pilar, tanggal campuran; a
     ['tx_d', '2026-11-10', 'transfer', '', 'Ponta', 'w1', 'w2', 50000, 'isi e-wallet'],
     ['tx_rusak', 'kemarin', 'expense', 'c_exp_ponta', 'Ponta', 'w1', '', 1, 'x'],
     ['', '', '', '', '', '', '', '', '']]);
-  fill('Savings', [['id', 'name', 'target', 'current'], ['sav_1', 'Laptop', 'Rp4,000,000', 3000000]]);
+  fill('Savings', [['id', 'name', 'target', 'current'], ['sav_1', 'Laptop', 'Rp4,000,000', 3000000],
+    ['sav_old', 'ijazah ponta', 'Rp3,000,000', 750000]]);
   fill('Planned', [['id', 'name', 'amount', 'date', 'categoryId', 'person']]);
 
   const r = gas.call('imporDariSpreadsheet_', 'OLD_SHEET_ID_1234567890abcdefghij');
@@ -219,18 +237,26 @@ test('impor data Capo lama: konversi saldo, tabungan, pilar, tanggal campuran; a
   assert.equal(saldo('w2'), 0);
   assert.equal(data.wallets.length, 4, 'dompet w3, w4 bawaan tetap ada');
 
+  assert.equal(data.wallets.find(w => w.id === 'w1').name, 'BCA', 'nama dompet di aplikasi baru dipertahankan');
+
   const cat = id => data.categories.find(c => c.id === id);
-  assert.equal(cat('c_exp_want').percentage, 30);
+  assert.equal(cat('c_exp_want').percentage, 20, 'persentase yang diatur di aplikasi baru tidak ditimpa');
+  assert.equal(cat('c_exp_save').percentage, 25, 'nilai bawaan tetap, bukan 20 dari data lama');
   assert.equal(cat('c_exp_want').pillar, 'keinginan');
-  assert.equal(cat('c_exp_save').pillar, 'tabungan');
-  assert.equal(cat('c_exp_charity').pillar, 'sedekah');
-  assert.equal(cat('c_exp_ponta').pillar, 'pokok');
   assert.equal(cat('c_inc1').pillar, '');
-  assert.deepEqual(data.savingsGoals, [{ id: 'sav_1', name: 'Laptop', target: 4000000, initial: 3000000 }]);
+  assert.deepEqual(cat('c_hiburan'), { id: 'c_hiburan', name: 'Hiburan', kind: 'expense', percentage: 5, defaultPerson: 'Bersama', pillar: 'keinginan' },
+    'kategori yang belum ada tetap ditambahkan, pilar ditebak');
+  assert.deepEqual(data.savingsGoals, [
+    { id: 'sav_new', name: 'Ijazah Ponta', target: 5000000, initial: 750000 },
+    { id: 'sav_1', name: 'Laptop', target: 4000000, initial: 3000000 }
+  ], 'target bernama sama digabung, bukan dobel');
+  assert.deepEqual([...r.merged], ['ijazah ponta']); // salin: array dari realm VM lain
 
   // dijalankan ulang: tidak ada data ganda
   gas.call('imporDariSpreadsheet_', 'OLD_SHEET_ID_1234567890abcdefghij');
   const again = gas.post({ token: T, action: 'getAll' }).data;
   assert.equal(again.transactions.length, 5);
   assert.equal(again.wallets.find(w => w.id === 'w1').initialBalance, data.wallets.find(w => w.id === 'w1').initialBalance);
+  assert.equal(again.savingsGoals.length, 2);
+  assert.equal(again.categories.length, data.categories.length);
 });
